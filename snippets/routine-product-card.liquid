@@ -1,0 +1,115 @@
+{% liquid
+  assign first_variant = product.selected_or_first_available_variant
+  assign has_multiple_variants = false
+  if product.variants.size > 1
+    assign has_multiple_variants = true
+  endif
+  assign input_type = 'radio'
+  if selection_mode == 'multi'
+    assign input_type = 'checkbox'
+  endif
+%}
+
+<div
+  class="routine-product-card"
+  data-product-handle="{{ product.handle }}"
+  data-step-id="{{ step_id }}"
+  data-has-multiple-variants="{{ has_multiple_variants }}"
+  data-default-variant-id="{{ first_variant.id }}">
+  <div class="routine-product-card__inner">
+    <div class="routine-product-card__media">
+      {% if product.featured_image %}
+        {% assign card_image_alt = product.featured_image.alt | default: product.title | escape %}
+        <a
+          href="{{ product.url }}"
+          class="routine-product-card__image-link"
+          aria-hidden="true"
+          tabindex="-1">
+          {{ product.featured_image
+ | image_url: width: 300
+ | image_tag: loading: 'lazy', alt: card_image_alt, class: 'routine-product-card__image', widths: '150, 300'
+          }}
+        </a>
+      {% else %}
+        <div class="routine-product-card__image routine-product-card__image--placeholder">
+          {{ 'product-1' | placeholder_svg_tag: 'placeholder-svg' }}
+        </div>
+      {% endif %}
+    </div>
+
+    <div class="routine-product-card__info">
+      <h3 class="routine-product-card__title">
+        <a href="{{ product.url }}">{{ product.title | escape }}</a>
+      </h3>
+
+      <div class="routine-product-card__price" data-price-container>
+        {% render 'price'
+          , product_resource: product
+          , show_sale_price_first: true %}
+      </div>
+
+      {% if has_multiple_variants %}
+        <div
+          class="routine-product-card__variant-picker"
+          role="group"
+          aria-label="{{ product.title | escape }} - {{ 'products.product.variant' | t }}">
+          <label class="routine-product-card__variant-label" for="routine-variant-{{ step_id }}-{{ product.id }}">
+            {{ 'products.product.variant' | t }}
+          </label>
+          <select
+            id="routine-variant-{{ step_id }}-{{ product.id }}"
+            class="routine-product-card__variant-select"
+            name="routine_variant_{{ step_id }}_{{ product.id }}"
+            data-routine-variant-select
+            data-product-handle="{{ product.handle }}"
+            data-step-id="{{ step_id }}">
+            {% for variant in product.variants %}
+              <option
+                value="{{ variant.id }}"
+                data-variant-id="{{ variant.id }}"
+                data-available="{{ variant.available }}"
+                data-price="{{ variant.price }}"
+                {% unless variant.available %}
+                disabled
+                {% endunless %}
+                {% if variant.id == first_variant.id %}
+                selected
+                {% endif %}>
+                {{ variant.title | escape -}}
+                {%- unless variant.available %}
+                  - {{ 'products.product.sold_out' | t }}{% endunless %}
+              </option>
+            {% endfor %}
+          </select>
+        </div>
+      {% endif %}
+
+      <div class="routine-product-card__select">
+        <label class="routine-product-card__select-label">
+          <input
+            type="{{ input_type }}"
+            name="{{ input_name }}"
+            value="{{ product.handle }}"
+            class="routine-product-card__input"
+            data-routine-select
+            data-product-handle="{{ product.handle }}"
+            data-step-id="{{ step_id }}"
+            data-variant-id="{{ first_variant.id }}"
+            data-price="{{ first_variant.price }}"
+            {% unless first_variant.available %}
+            disabled
+            {% endunless %}
+            aria-describedby="routine-card-desc-{{ step_id }}-{{ product.id }}">
+          <span class="routine-product-card__select-text">
+            {{ 'products.product.add_to_routine' | t }}
+          </span>
+        </label>
+        <span id="routine-card-desc-{{ step_id }}-{{ product.id }}" class="visually-hidden">
+          {{ product.title -}}
+          {%- if has_multiple_variants %}
+            - {{ 'products.product.choose_variant' | t }}{% endif %}
+        </span>
+      </div>
+    </div>
+  </div>
+</div>
